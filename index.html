@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Cost of Living Explorer USA | MillionDollarsToday</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--navy:#0a1628;--gold:#c9a84c;--gold-light:#e8d48b;--cream:#f5f0e8;--dark:#1a1a2e;--gray:#6b6b8a;--lg:#e0dcd4;--w:#fff;--g:#27ae60;--r:#c0392b;--b:#2980b9}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:var(--cream);color:var(--dark);overflow-x:hidden}
+.top{background:linear-gradient(135deg,var(--navy),#1a2a4a);padding:10px 16px;display:flex;align-items:center;flex-wrap:wrap;gap:8px;position:sticky;top:0;z-index:999}
+.top .logo{color:var(--gold);font-weight:700;font-size:1rem;display:flex;align-items:center;gap:5px}
+.top .logo small{color:var(--gold-light);font-weight:400;font-size:.7rem;display:block}
+.srch{display:flex;flex:1;max-width:300px;min-width:140px}
+.srch input{flex:1;padding:6px 10px;border:1px solid rgba(255,255,255,.2);border-radius:5px 0 0 5px;background:rgba(255,255,255,.1);color:#fff;font-size:.8rem;outline:none}
+.srch input::placeholder{color:rgba(255,255,255,.4)}
+.srch input:focus{border-color:var(--gold)}
+.srch button{padding:6px 12px;background:var(--gold);color:var(--navy);border:none;border-radius:0 5px 5px 0;font-weight:600;cursor:pointer;font-size:.8rem}
+.fil{background:var(--w);padding:8px 16px;border-bottom:2px solid var(--gold);display:flex;flex-wrap:wrap;gap:6px;align-items:center;position:sticky;top:48px;z-index:99}
+.fil select{padding:4px 8px;border:1px solid var(--lg);border-radius:4px;font-size:.75rem;background:var(--w);cursor:pointer;outline:none}
+.fil select:focus{border-color:var(--gold)}
+.fil .badge{background:var(--gold);color:var(--navy);padding:2px 8px;border-radius:10px;font-size:.7rem;font-weight:700}
+#map{height:480px;border-radius:8px;margin:8px;box-shadow:0 2px 20px rgba(0,0,0,.1);z-index:1}
+.detail{display:none;margin:0 8px 8px}
+.detail.open{display:block}
+.card{background:var(--w);border-radius:8px;padding:16px;box-shadow:0 2px 20px rgba(0,0,0,.08)}
+.card h2{font-size:1.2rem;color:var(--navy)}
+.card .sub{color:var(--gray);font-size:.78rem;margin-bottom:8px}
+.card .x{float:right;background:none;border:none;font-size:1.1rem;color:var(--gray);cursor:pointer}
+.card .x:hover{color:var(--r)}
+.sg{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:8px 0}
+.sb{background:var(--cream);padding:7px 9px;border-radius:5px;border-left:3px solid var(--gold)}
+.sb .l{font-size:.62rem;text-transform:uppercase;letter-spacing:.3px;color:var(--gray);font-weight:600}
+.sb .v{font-size:.95rem;font-weight:700;color:var(--dark)}
+.sb .v.g{color:var(--g)}.sb .v.r{color:var(--r)}.sb .v.b{color:var(--b)}
+.tab{margin-top:8px}
+.tab h3{font-size:.85rem;color:var(--navy);border-bottom:2px solid var(--gold);padding-bottom:3px;margin-bottom:5px;cursor:pointer;display:flex;justify-content:space-between}
+.tab h3:hover{opacity:.8}
+.tab-c{max-height:0;overflow:hidden;transition:max-height .3s}
+.tab-c.open{max-height:600px}
+.tab td{padding:3px 6px;border-bottom:1px solid var(--lg);font-size:.75rem}
+.tab td+td{text-align:right;font-weight:600}
+.tab tr:nth-child(even){background:rgba(201,168,76,.05)}
+.infl-card{background:linear-gradient(135deg,var(--navy),#1a2a4a);color:var(--w);padding:14px;border-radius:8px;margin:10px 0}
+.infl-card h3{color:var(--gold);font-size:.9rem;margin-bottom:6px}
+.infl-card .rval{font-size:1.4rem;font-weight:700;color:var(--gold-light)}
+.infl-card .sm{font-size:.75rem;color:rgba(255,255,255,.6)}
+.infl-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:6px 0}
+.infl-grid div{background:rgba(255,255,255,.08);padding:5px;border-radius:4px;text-align:center}
+.infl-grid .y{font-size:.6rem;color:rgba(255,255,255,.5)}
+.infl-grid .v2{font-size:.8rem;font-weight:700;color:var(--gold-light)}
+.cities{display:flex;flex-wrap:wrap;gap:5px;margin:8px 0}
+.cities .c{border:1px solid var(--lg);border-radius:12px;padding:4px 10px;font-size:.7rem;cursor:pointer;transition:all .2s;background:var(--cream)}
+.cities .c:hover{background:var(--gold-light);border-color:var(--gold)}
+.city-menu{display:none;background:var(--cream);padding:10px;border-radius:6px;margin:6px 0;font-size:.78rem}
+.city-menu.open{display:block}
+.tt{background:var(--navy);color:#fff;overflow:hidden;white-space:nowrap;padding:4px 0;font-size:.7rem}
+.tt-inner{display:inline-block;animation:sc 60s linear infinite}
+.tt-inner span{margin:0 20px}
+.tt-inner em{color:var(--gold-light);font-style:normal;font-weight:600}
+@keyframes sc{0%{transform:translateX(0)}100%{transform:translateX(-50%)}}
+.results{background:var(--w);border-radius:8px;margin:0 8px 8px;padding:10px;box-shadow:0 2px 20px rgba(0,0,0,.08);max-height:320px;overflow-y:auto;display:none}
+.results.open{display:block}
+.results .r-item{padding:6px 8px;cursor:pointer;border-bottom:1px solid var(--lg);display:flex;justify-content:space-between;font-size:.8rem}
+.results .r-item:hover{background:var(--gold-light)}
+@media(max-width:600px){
+#map{height:300px;margin:6px}
+.top .logo{font-size:.8rem}
+.fil select{font-size:.68rem;padding:3px 6px}
+.sg{grid-template-columns:1fr}
+.infl-grid{grid-template-columns:repeat(2,1fr)}
+}
+</style>
+</head>
+<body>
+
+<div class="tt"><div class="tt-inner" id="tick"></div></div>
+
+<div class="top">
+  <div class="logo">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#c9a84c" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+    MillionDollarsToday <small>Cost of Living Explorer</small>
+  </div>
+  <div class="srch">
+    <input type="text" id="si" placeholder="Search state..." oninput="doSearch(this.value)">
+    <button onclick="doSearch(si.value)">Go</button>
+  </div>
+</div>
+
+<div class="fil">
+  <select id="rf" onchange="applyF()"><option value="all">All Regions</option><option value="NE">Northeast</option><option value="MW">Midwest</option><option value="S">South</option><option value="W">West</option></select>
+  <select id="sf" onchange="applyF()"><option value="name">Sort: Name</option><option value="hp">Home Price ↓</option><option value="hp_a">Home Price ↑</option><option value="inc">Income ↓</option><option value="ue">Unemployment ↓</option></select>
+  <select id="cf" onchange="applyF()"><option value="all">All</option><option value="low">🏠 Low Cost</option><option value="high">💰 High Income</option><option value="notax">📉 No Income Tax</option><option value="biz">🏢 Business</option><option value="free">🗽 Most Free</option></select>
+  <span class="badge" id="ct">50 States</span>
+</div>
+
+<div id="map"></div>
+
+<div class="results" id="resBox"></div>
+
+<div class="detail" id="detail">
+  <div class="card" id="card"></div>
+</div>
+
+<script>
+// ===== CPI DATA FOR INFLATION CALCULATOR =====
+// Annual Average CPI-U (1982-84=100)
+const CPI_HISTORY = {
+  1913:9.9,1914:10.0,1915:10.1,1916:10.9,1917:12.8,1918:15.1,1919:17.3,
+  1920:20.0,1921:17.9,1922:16.8,1923:17.1,1924:17.1,1925:17.5,1926:17.7,
+  1927:17.4,1928:17.1,1929:17.1,1930:16.7,1931:15.2,1932:13.7,1933:13.0,
+  1934:13.4,1935:13.7,1936:13.9,1937:14.4,1938:14.1,1939:13.9,1940:14.0,
+  1941:14.7,1942:16.3,1943:17.3,1944:17.6,1945:18.0,1946:19.5,1947:22.3,
+  1948:24.1,1949:23.8,1950:24.1,1951:26.0,1952:26.5,1953:26.7,1954:26.9,
+  1955:26.8,1956:27.2,1957:28.1,1958:28.9,1959:29.1,1960:29.6,1961:29.9,
+  1962:30.2,1963:30.6,1964:31.0,1965:31.5,1966:32.4,1967:33.4,1968:34.8,
+  1969:36.7,1970:38.8,1971:40.5,1972:41.8,1973:44.4,1974:49.3,1975:53.8,
+  1976:56.9,1977:60.6,1978:65.2,1979:72.6,1980:82.4,1981:90.9,1982:96.5,
+  1983:99.6,1984:103.9,1985:107.6,1986:109.6,1987:113.6,1988:118.3,
+  1989:124.0,1990:130.7,1991:136.2,1992:140.3,1993:144.5,1994:148.2,
+  1995:152.4,1996:156.9,1997:160.5,1998:163.0,1999:166.6,2000:172.2,
+  2001:177.1,2002:179.9,2003:184.0,2004:188.9,2005:195.3,2006:201.6,
+  2007:207.3,2008:215.3,2009:214.5,2010:218.1,2011:224.9,2012:229.6,
+  2013:233.0,2014:236.7,2015:237.0,2016:240.0,2017:245.1,2018:251.1,
+  2019:255.7,2020:258.8,2021:271.0,2022:292.7,2023:304.7,2024:314.7,
+  2025:321.9,2026:332.4
+};
+const CURRENT_CPI = 332.4; // April 2026 value
+const CPI_YEARS = Object.keys(CPI_HISTORY).sort((a,b)=>a-b);
+
+function inflationCalc(amount, fromYear) {
+  const fromCPI = CPI_HISTORY[fromYear];
+  if(!fromCPI) return {current:amount, ratio:1, loss:0, multiple:1};
+  const ratio = CURRENT_CPI / fromCPI;
+  return {
+    current: amount * ratio,
+    ratio: ratio,
+    loss: (1 - 1/ratio) * 100,
+    multiple: ratio
+  };
+}
+
+// ===== COMPLETE STATE DATA WITH CITIES, FREEDOM SCORES =====
+const STATES = {
+  "Alabama":{abbr:"AL",region:"S",pop:5108468,home:283750,income:62982,ue:2.7,gallons:4.065,salesTax:"4.00%",incomeTax:"2-5%",propTax:"0.38%",gdp:261,business:58,costIdx:86.5,freedom:33,fiscal:25,personal:37,regulatory:29,cities:[{n:"Birmingham",p:198000,home:195000},{n:"Montgomery",p:198000,home:165000},{n:"Mobile",p:184000,home:190000},{n:"Huntsville",p:225000,home:310000}],desc:"Low cost of living. Growing aerospace and automotive sectors. Huntsville is a major tech hub."},
+  "Alaska":{abbr:"AK",region:"W",pop:736081,home:383000,income:86600,ue:4.7,gallons:5.275,salesTax:"0%",incomeTax:"None",propTax:"1.02%",gdp:56,business:47,costIdx:125.3,freedom:11,fiscal:48,personal:47,regulatory:7,cities:[{n:"Anchorage",p:287000,home:370000},{n:"Fairbanks",p:31000,home:280000},{n:"Juneau",p:32000,home:410000}],desc:"No income tax. Oil-dependent economy. Highest fuel prices. Unique frontier economy."},
+  "Arizona":{abbr:"AZ",region:"W",pop:7623818,home:440228,income:74200,ue:4.7,gallons:4.829,salesTax:"5.60%",incomeTax:"2.5% flat",propTax:"0.54%",gdp:457,business:72,costIdx:99.2,freedom:5,fiscal:8,personal:2,regulatory:4,cities:[{n:"Phoenix",p:1650000,home:420000},{n:"Tucson",p:547000,home:330000},{n:"Mesa",p:523000,home:400000},{n:"Chandler",p:280000,home:480000},{n:"Scottsdale",p:242000,home:820000}],desc:"Fastest-growing Sun Belt. Top 5 freest state (Cato). Semiconductor and tech manufacturing boom."},
+  "Arkansas":{abbr:"AR",region:"S",pop:3114791,home:260725,income:58600,ue:4.3,gallons:4.071,salesTax:"6.50%",incomeTax:"2-3.9%",propTax:"0.57%",gdp:152,business:42,costIdx:82.1,freedom:26,fiscal:28,personal:43,regulatory:13,cities:[{n:"Little Rock",p:204000,home:230000},{n:"Fayetteville",p:102000,home:290000},{n:"Fort Smith",p:90000,home:180000},{n:"Springdale",p:88000,home:270000}],desc:"Very low cost of living. Walmart HQ in Bentonville. Strong logistics sector."},
+  "California":{abbr:"CA",region:"W",pop:39355309,home:809227,income:93900,ue:5.3,gallons:6.140,salesTax:"7.25%",incomeTax:"1-13.3%",propTax:"0.72%",gdp:3899,business:38,costIdx:138.5,freedom:48,fiscal:49,personal:12,regulatory:50,cities:[{n:"Los Angeles",p:3820000,home:900000},{n:"San Diego",p:1380000,home:930000},{n:"San Jose",p:971000,home:1400000},{n:"San Francisco",p:808000,home:1400000},{n:"Sacramento",p:530000,home:510000}],desc:"World's 5th largest economy. Tech, entertainment, agriculture. Highest tax burden. Very high home prices."},
+  "Colorado":{abbr:"CO",region:"W",pop:6012561,home:567724,income:102000,ue:3.9,gallons:4.360,salesTax:"2.90%",incomeTax:"4.4% flat",propTax:"0.49%",gdp:485,business:65,costIdx:112.6,freedom:13,fiscal:20,personal:18,regulatory:16,cities:[{n:"Denver",p:716000,home:580000},{n:"Colorado Springs",p:489000,home:430000},{n:"Aurora",p:399000,home:460000},{n:"Fort Collins",p:170000,home:560000}],desc:"Outdoor recreation economy. Growing tech scene. Moderate taxes. High quality of life."},
+  "Connecticut":{abbr:"CT",region:"NE",pop:3688496,home:465586,income:113700,ue:4.8,gallons:4.642,salesTax:"6.35%",incomeTax:"2-6.99%",propTax:"1.79%",gdp:322,business:44,costIdx:118.3,freedom:24,fiscal:39,personal:21,regulatory:28,cities:[{n:"Bridgeport",p:149000,home:290000},{n:"New Haven",p:135000,home:260000},{n:"Hartford",p:121000,home:210000},{n:"Stamford",p:136000,home:620000}],desc:"Finance and insurance hub. High incomes but high property taxes. Near NYC."},
+  "Delaware":{abbr:"DE",region:"NE",pop:1059952,home:352000,income:80900,ue:5.4,gallons:4.341,salesTax:"0%",incomeTax:"2.2-6.6%",propTax:"0.58%",gdp:92,business:100,costIdx:100.4,freedom:17,fiscal:35,personal:19,regulatory:9,cities:[{n:"Wilmington",p:72000,home:300000},{n:"Dover",p:39000,home:270000},{n:"Newark",p:34000,home:350000}],desc:"Corporate tax haven. 68% of Fortune 500 incorporated here. No sales tax. Business-friendly laws."},
+  "Florida":{abbr:"FL",region:"S",pop:23462518,home:405280,income:76600,ue:4.7,gallons:4.165,salesTax:"6.00%",incomeTax:"None",propTax:"0.76%",gdp:1567,business:78,costIdx:99.8,freedom:2,fiscal:1,personal:22,regulatory:1,cities:[{n:"Jacksonville",p:986000,home:350000},{n:"Miami",p:442000,home:570000},{n:"Tampa",p:399000,home:390000},{n:"Orlando",p:334000,home:420000},{n:"St. Petersburg",p:265000,home:380000}],desc:"No income tax. #2 freest state (Cato). Major tourism, real estate, and finance economy."},
+  "Georgia":{abbr:"GA",region:"S",pop:11302748,home:366000,income:76200,ue:3.5,gallons:4.153,salesTax:"4.00%",incomeTax:"5.39%",propTax:"0.84%",gdp:782,business:83,costIdx:89.4,freedom:9,fiscal:10,personal:34,regulatory:6,cities:[{n:"Atlanta",p:510000,home:400000},{n:"Augusta",p:202000,home:210000},{n:"Columbus",p:201000,home:200000},{n:"Savannah",p:148000,home:320000},{n:"Athens",p:129000,home:310000}],desc:"Film and tech boom. Atlanta is a major business hub. Hartsfield-Jackson, world's busiest airport."},
+  "Hawaii":{abbr:"HI",region:"W",pop:1432820,home:973555,income:102900,ue:2.4,gallons:5.639,salesTax:"4.00%",incomeTax:"1.4-11%",propTax:"0.27%",gdp:110,business:40,costIdx:178.0,freedom:49,fiscal:50,personal:30,regulatory:48,cities:[{n:"Honolulu",p:343000,home:820000},{n:"Hilo",p:46000,home:520000},{n:"Kailua",p:41000,home:1100000}],desc:"Highest cost of living. Tourism-dependent. Lowest property taxes. Unique island economy."},
+  "Idaho":{abbr:"ID",region:"W",pop:2029733,home:465288,income:86600,ue:3.6,gallons:4.290,salesTax:"6.00%",incomeTax:"5.695%",propTax:"0.67%",gdp:112,business:52,costIdx:96.8,freedom:12,fiscal:13,personal:49,regulatory:10,cities:[{n:"Boise",p:242000,home:480000},{n:"Meridian",p:132000,home:470000},{n:"Nampa",p:115000,home:380000}],desc:"Fastest-growing state. Tech and agriculture. Lower cost than western neighbors."},
+  "Illinois":{abbr:"IL",region:"MW",pop:12719141,home:295125,income:86600,ue:5.1,gallons:4.420,salesTax:"6.25%",incomeTax:"4.95% flat",propTax:"2.08%",gdp:1038,business:28,costIdx:92.5,freedom:38,fiscal:43,personal:31,regulatory:35,cities:[{n:"Chicago",p:2746000,home:310000},{n:"Aurora",p:180000,home:290000},{n:"Naperville",p:150000,home:500000},{n:"Joliet",p:150000,home:260000},{n:"Rockford",p:146000,home:160000}],desc:"Chicago is a global finance/trade hub. High property taxes. Budget challenges. Diverse economy."},
+  "Indiana":{abbr:"IN",region:"MW",pop:6973333,home:262925,income:72000,ue:3.3,gallons:4.172,salesTax:"7.00%",incomeTax:"3% flat",propTax:"0.83%",gdp:457,business:62,costIdx:86.9,freedom:10,fiscal:11,personal:35,regulatory:14,cities:[{n:"Indianapolis",p:888000,home:260000},{n:"Fort Wayne",p:270000,home:210000},{n:"Evansville",p:118000,home:180000},{n:"South Bend",p:103000,home:170000}],desc:"Manufacturing and logistics powerhouse. Low taxes. Very affordable homes. Top 10 freedom (Cato)."},
+  "Iowa":{abbr:"IA",region:"MW",pop:3238387,home:235000,income:72500,ue:3.3,gallons:4.039,salesTax:"6.00%",incomeTax:"3.8%",propTax:"1.57%",gdp:258,business:55,costIdx:86.2,freedom:27,fiscal:33,personal:25,regulatory:27,cities:[{n:"Des Moines",p:215000,home:240000},{n:"Cedar Rapids",p:138000,home:210000},{n:"Davenport",p:102000,home:170000},{n:"Sioux City",p:86000,home:180000}],desc:"Strong agriculture and insurance sectors. Very affordable homes. High property taxes."},
+  "Kansas":{abbr:"KS",region:"MW",pop:2977220,home:280775,income:74100,ue:3.9,gallons:4.105,salesTax:"6.50%",incomeTax:"5.2-5.58%",propTax:"1.14%",gdp:215,business:50,costIdx:84.5,freedom:22,fiscal:24,personal:41,regulatory:17,cities:[{n:"Wichita",p:391000,home:210000},{n:"Overland Park",p:198000,home:380000},{n:"Kansas City (KS)",p:154000,home:210000},{n:"Topeka",p:125000,home:170000}],desc:"Agriculture and aviation (Wichita is 'Air Capital of the World'). Central location."},
+  "Kentucky":{abbr:"KY",region:"S",pop:4606864,home:269025,income:66700,ue:4.2,gallons:4.182,salesTax:"6.00%",incomeTax:"4% flat",propTax:"0.80%",gdp:254,business:56,costIdx:83.1,freedom:25,fiscal:23,personal:47,regulatory:23,cities:[{n:"Louisville",p:620000,home:230000},{n:"Lexington",p:330000,home:310000},{n:"Bowling Green",p:73000,home:220000},{n:"Covington",p:41000,home:200000}],desc:"Manufacturing and logistics. Bourbon and horse industries. Low home prices."},
+  "Louisiana":{abbr:"LA",region:"S",pop:4618189,home:250875,income:62000,ue:4.4,gallons:4.039,salesTax:"4.45%",incomeTax:"3% flat",propTax:"0.56%",gdp:297,business:36,costIdx:86.9,freedom:35,fiscal:31,personal:40,regulatory:36,cities:[{n:"New Orleans",p:369000,home:260000},{n:"Baton Rouge",p:226000,home:230000},{n:"Shreveport",p:182000,home:170000},{n:"Lafayette",p:121000,home:210000}],desc:"Energy and petrochemical hub. Low property taxes. Unique cuisine and culture."},
+  "Maine":{abbr:"ME",region:"NE",pop:1405247,home:413961,income:70400,ue:3.2,gallons:4.400,salesTax:"5.50%",incomeTax:"5.8-7.15%",propTax:"1.29%",gdp:93,business:37,costIdx:108.3,freedom:20,fiscal:29,personal:3,regulatory:38,cities:[{n:"Portland",p:69000,home:470000},{n:"Lewiston",p:38000,home:240000},{n:"Bangor",p:32000,home:230000}],desc:"#3 in personal freedom (Cato). Aging population. Tourism and fishing. Remote work destination."},
+  "Maryland":{abbr:"MD",region:"NE",pop:6185278,home:451121,income:103100,ue:4.3,gallons:4.470,salesTax:"6.00%",incomeTax:"2-5.75%",propTax:"1.07%",gdp:506,business:58,costIdx:116.5,freedom:41,fiscal:42,personal:24,regulatory:42,cities:[{n:"Baltimore",p:565000,home:180000},{n:"Columbia",p:105000,home:420000},{n:"Germantown",p:92000,home:450000},{n:"Silver Spring",p:82000,home:460000}],desc:"DC suburbs drive costs. Biotech and government sectors. High incomes."},
+  "Massachusetts":{abbr:"MA",region:"NE",pop:6996230,home:685886,income:102600,ue:4.7,gallons:4.494,salesTax:"6.25%",incomeTax:"5-9%",propTax:"1.63%",gdp:744,business:64,costIdx:131.1,freedom:36,fiscal:44,personal:10,regulatory:43,cities:[{n:"Boston",p:676000,home:750000},{n:"Worcester",p:207000,home:380000},{n:"Springfield",p:155000,home:260000},{n:"Cambridge",p:118000,home:1100000},{n:"Lowell",p:116000,home:410000}],desc:"Top universities (MIT, Harvard). Biotech and healthcare. Very high home prices."},
+  "Michigan":{abbr:"MI",region:"MW",pop:10037573,home:259000,income:75100,ue:5.0,gallons:4.200,salesTax:"6.00%",incomeTax:"4.25% flat",propTax:"1.31%",gdp:651,business:54,costIdx:82.9,freedom:7,fiscal:7,personal:28,regulatory:8,cities:[{n:"Detroit",p:633000,home:75000},{n:"Grand Rapids",p:198000,home:270000},{n:"Warren",p:139000,home:180000},{n:"Ann Arbor",p:123000,home:450000},{n:"Lansing",p:112000,home:160000}],desc:"Auto industry. Great Lakes access. Very affordable housing. #7 overall freedom (Cato)."},
+  "Minnesota":{abbr:"MN",region:"MW",pop:5766702,home:354000,income:92000,ue:4.5,gallons:4.100,salesTax:"6.875%",incomeTax:"5.35-9.85%",propTax:"1.08%",gdp:489,business:66,costIdx:97.6,freedom:23,fiscal:22,personal:20,regulatory:25,cities:[{n:"Minneapolis",p:425000,home:350000},{n:"St. Paul",p:310000,home:300000},{n:"Rochester",p:122000,home:320000},{n:"Duluth",p:87000,home:250000}],desc:"Healthcare (Mayo Clinic) and retail (Target). Cold winters. High quality of life."},
+  "Mississippi":{abbr:"MS",region:"S",pop:2949958,home:255150,income:56300,ue:3.8,gallons:3.975,salesTax:"7.00%",incomeTax:"4.4% flat",propTax:"0.77%",gdp:137,business:35,costIdx:79.8,freedom:31,fiscal:21,personal:46,regulatory:20,cities:[{n:"Jackson",p:145000,home:130000},{n:"Gulfport",p:73000,home:190000},{n:"Southaven",p:57000,home:280000},{n:"Hattiesburg",p:49000,home:200000}],desc:"Lowest cost of living. Agriculture and manufacturing. Economic development underway."},
+  "Missouri":{abbr:"MO",region:"MW",pop:6202710,home:265900,income:74800,ue:3.9,gallons:4.050,salesTax:"4.225%",incomeTax:"2-4.7%",propTax:"0.95%",gdp:412,business:60,costIdx:84.2,freedom:8,fiscal:9,personal:17,regulatory:11,cities:[{n:"Kansas City",p:520000,home:260000},{n:"St. Louis",p:293000,home:160000},{n:"Springfield",p:170000,home:220000},{n:"Columbia",p:128000,home:270000}],desc:"Low cost. Finance and manufacturing. #8 overall freedom (Cato). Central location."},
+  "Montana":{abbr:"MT",region:"W",pop:1147113,home:467372,income:74200,ue:3.6,gallons:4.200,salesTax:"0%",incomeTax:"1-5.9%",propTax:"0.83%",gdp:72,business:46,costIdx:100.4,freedom:14,fiscal:16,personal:7,regulatory:15,cities:[{n:"Billings",p:120000,home:390000},{n:"Missoula",p:77000,home:510000},{n:"Great Falls",p:60000,home:310000},{n:"Bozeman",p:56000,home:700000}],desc:"No sales tax. Outdoor recreation. Growing remote work population. Yellowstone gateway."},
+  "Nebraska":{abbr:"NE",region:"MW",pop:1994394,home:289850,income:81000,ue:3.1,gallons:4.050,salesTax:"5.50%",incomeTax:"2.46-5.2%",propTax:"1.50%",gdp:176,business:48,costIdx:87.3,freedom:21,fiscal:18,personal:29,regulatory:19,cities:[{n:"Omaha",p:486000,home:280000},{n:"Lincoln",p:294000,home:270000},{n:"Bellevue",p:65000,home:300000}],desc:"Agriculture (Cornhusker) and insurance (Berkshire Hathaway). Very low unemployment."},
+  "Nevada":{abbr:"NV",region:"W",pop:3243098,home:472477,income:72800,ue:5.3,gallons:4.679,salesTax:"6.85%",incomeTax:"None",propTax:"0.50%",gdp:240,business:63,costIdx:103.5,freedom:4,fiscal:14,personal:1,regulatory:2,cities:[{n:"Las Vegas",p:656000,home:410000},{n:"Henderson",p:338000,home:460000},{n:"Reno",p:275000,home:520000},{n:"North Las Vegas",p:278000,home:390000}],desc:"No income tax. #1 in personal freedom (Cato). Tourism/gaming. Growing tech and logistics."},
+  "New Hampshire":{abbr:"NH",region:"NE",pop:1413768,home:528377,income:98700,ue:3.1,gallons:4.482,salesTax:"0%",incomeTax:"None",propTax:"1.93%",gdp:112,business:69,costIdx:115.8,freedom:1,fiscal:3,personal:4,regulatory:3,cities:[{n:"Manchester",p:116000,home:370000},{n:"Nashua",p:91000,home:420000},{n:"Concord",p:44000,home:360000}],desc:"#1 freest state (Cato). No income or sales tax. High property taxes. Pro-business."},
+  "New Jersey":{abbr:"NJ",region:"NE",pop:9302458,home:587599,income:107200,ue:4.9,gallons:4.508,salesTax:"6.625%",incomeTax:"1.4-10.75%",propTax:"2.23%",gdp:772,business:48,costIdx:121.0,freedom:47,fiscal:45,personal:27,regulatory:49,cities:[{n:"Newark",p:305000,home:330000},{n:"Jersey City",p:292000,home:570000},{n:"Paterson",p:157000,home:330000},{n:"Elizabeth",p:140000,home:380000}],desc:"Highest property taxes in US. Pharma and finance. NYC suburbs are expensive."},
+  "New Mexico":{abbr:"NM",region:"W",pop:2119885,home:357000,income:65600,ue:4.8,gallons:4.360,salesTax:"5.125%",incomeTax:"1.7-5.9%",propTax:"0.72%",gdp:130,business:32,costIdx:91.3,freedom:43,fiscal:46,personal:5,regulatory:44,cities:[{n:"Albuquerque",p:560000,home:330000},{n:"Las Cruces",p:115000,home:250000},{n:"Santa Fe",p:89000,home:470000}],desc:"#5 in personal freedom (Cato). Energy and federal labs (Los Alamos). Low home prices."},
+  "New York":{abbr:"NY",region:"NE",pop:19771463,home:487737,income:93900,ue:4.6,gallons:4.520,salesTax:"4.00%",incomeTax:"4-10.9%",propTax:"1.60%",gdp:2144,business:33,costIdx:126.8,freedom:50,fiscal:47,personal:33,regulatory:47,cities:[{n:"New York City",p:8336000,home:710000},{n:"Buffalo",p:276000,home:170000},{n:"Rochester",p:210000,home:150000},{n:"Syracuse",p:145000,home:150000},{n:"Albany",p:100000,home:240000}],desc:"Global finance capital. NYC drives costs; Upstate is affordable. Lowest freedom (Cato)."},
+  "North Carolina":{abbr:"NC",region:"S",pop:10912571,home:390000,income:77200,ue:3.7,gallons:4.150,salesTax:"4.75%",incomeTax:"4.25% flat",propTax:"0.77%",gdp:777,business:80,costIdx:93.5,freedom:16,fiscal:17,personal:32,regulatory:12,cities:[{n:"Charlotte",p:912000,home:410000},{n:"Raleigh",p:517000,home:420000},{n:"Greensboro",p:302000,home:260000},{n:"Durham",p:307000,home:390000},{n:"Winston-Salem",p:252000,home:250000}],desc:"Research Triangle. Banking (Bank of America). Fast-growing. Moderate cost."},
+  "North Dakota":{abbr:"ND",region:"MW",pop:799358,home:288175,income:84300,ue:2.5,gallons:4.000,salesTax:"5.00%",incomeTax:"1.95-2.5%",propTax:"1.05%",gdp:75,business:53,costIdx:94.0,freedom:19,fiscal:15,personal:36,regulatory:21,cities:[{n:"Fargo",p:132000,home:290000},{n:"Bismarck",p:75000,home:310000},{n:"Grand Forks",p:59000,home:250000}],desc:"Energy boom. Lowest unemployment. Cold winters. Strong agricultural economy."},
+  "Ohio":{abbr:"OH",region:"MW",pop:11794568,home:251475,income:71900,ue:4.1,gallons:4.190,salesTax:"5.75%",incomeTax:"2.77-3.99%",propTax:"1.56%",gdp:872,business:68,costIdx:82.6,freedom:18,fiscal:19,personal:26,regulatory:18,cities:[{n:"Columbus",p:915000,home:290000},{n:"Cleveland",p:365000,home:140000},{n:"Cincinnati",p:309000,home:250000},{n:"Toledo",p:267000,home:130000},{n:"Akron",p:188000,home:160000}],desc:"Major manufacturing and healthcare. Very affordable homes. Diverse economy."},
+  "Oklahoma":{abbr:"OK",region:"S",pop:4059024,home:245575,income:65300,ue:3.9,gallons:4.073,salesTax:"4.50%",incomeTax:"0.25-4.75%",propTax:"0.97%",gdp:256,business:49,costIdx:80
+
+
+
+
+Sources
+html
+
+
+
+  "Oklahoma":{abbr:"OK",region:"S",pop:4059024,home:245575,income:65300,ue:3.9,gallons:4.073,salesTax:"4.50%",incomeTax:"0.25-4.75%",propTax:"0.97%",gdp:256,business:49,costIdx:80.2,freedom:29,fiscal:27,personal:44,regulatory:22,cities:[{n:"Oklahoma City",p:705000,home:240000},{n:"Tulsa",p:411000,home:220000},{n:"Norman",p:129000,home:250000},{n:"Broken Arrow",p:117000,home:260000}],desc:"Energy sector dominates. Low cost of living. Growing aerospace and bioscience sectors."},
+  "Oregon":{abbr:"OR",region:"W",pop:4303033,home:515474,income:83900,ue:5.2,gallons:4.539,salesTax:"0%",incomeTax:"4.75-9.9%",propTax:"0.91%",gdp:316,business:39,costIdx:113.2,freedom:46,fiscal:38,personal:9,regulatory:45,cities:[{n:"Portland",p:635000,home:530000},{n:"Salem",p:178000,home:380000},{n:"Eugene",p:177000,home:410000},{n:"Gresham",p:114000,home:420000}],desc:"No sales tax. Tech and outdoor industries. High state income tax. Environmental focus."},
+  "Pennsylvania":{abbr:"PA",region:"NE",pop:12963059,home:311250,income:80600,ue:4.2,gallons:4.360,salesTax:"6.00%",incomeTax:"3.07% flat",propTax:"1.09%",gdp:1024,business:61,costIdx:90.2,freedom:15,fiscal:12,personal:23,regulatory:24,cities:[{n:"Philadelphia",p:1603000,home:210000},{n:"Pittsburgh",p:302000,home:190000},{n:"Allentown",p:126000,home:280000},{n:"Erie",p:94000,home:150000},{n:"Reading",p:96000,home:200000}],desc:"Large manufacturing base. Low flat income tax. Affordable homes. Historic economy."},
+  "Rhode Island":{abbr:"RI",region:"NE",pop:1098234,home:506723,income:85000,ue:4.7,gallons:4.484,salesTax:"7.00%",incomeTax:"3.75-5.99%",propTax:"1.63%",gdp:73,business:45,costIdx:114.4,freedom:44,fiscal:40,personal:8,regulatory:41,cities:[{n:"Providence",p:191000,home:350000},{n:"Warwick",p:83000,home:360000},{n:"Cranston",p:83000,home:340000}],desc:"Smallest state. Manufacturing and healthcare. High cost. #8 in personal freedom (Cato)."},
+  "South Carolina":{abbr:"SC",region:"S",pop:5382488,home:402000,income:70400,ue:4.9,gallons:4.107,salesTax:"6.00%",incomeTax:"0-6.2%",propTax:"0.56%",gdp:328,business:76,costIdx:91.0,freedom:28,fiscal:30,personal:48,regulatory:26,cities:[{n:"Charleston",p:156000,home:540000},{n:"Columbia",p:140000,home:260000},{n:"North Charleston",p:120000,home:300000},{n:"Greenville",p:75000,home:380000}],desc:"Manufacturing (BMW, Boeing). Low taxes. Growing retirement and tourism economy."},
+  "South Dakota":{abbr:"SD",region:"MW",pop:926975,home:320000,income:73400,ue:2.3,gallons:4.000,salesTax:"4.50%",incomeTax:"None",propTax:"1.22%",gdp:76,business:75,costIdx:93.0,freedom:3,fiscal:5,personal:16,regulatory:5,cities:[{n:"Sioux Falls",p:213000,home:330000},{n:"Rapid City",p:82000,home:340000},{n:"Aberdeen",p:28000,home:270000}],desc:"#3 freest state (Cato). No income tax. Financial services. Low unemployment. Mount Rushmore."},
+  "Tennessee":{abbr:"TN",region:"S",pop:7152807,home:397000,income:72400,ue:3.6,gallons:4.107,salesTax:"7.00%",incomeTax:"None",propTax:"0.66%",gdp:523,business:82,costIdx:86.3,freedom:6,fiscal:6,personal:42,regulatory:9,cities:[{n:"Nashville",p:689000,home:420000},{n:"Memphis",p:621000,home:190000},{n:"Knoxville",p:198000,home:320000},{n:"Chattanooga",p:188000,home:300000},{n:"Clarksville",p:180000,home:280000}],desc:"#6 freest state (Cato). No income tax. Music and healthcare (HCA). Nissan and VW manufacturing."},
+  "Texas":{abbr:"TX",region:"S",pop:31290191,home:338000,income:83100,ue:4.3,gallons:3.982,salesTax:"6.25%",incomeTax:"None",propTax:"1.58%",gdp:2645,business:90,costIdx:90.1,freedom:17,fiscal:4,personal:50,regulatory:37,cities:[{n:"Houston",p:2300000,home:310000},{n:"San Antonio",p:1500000,home:280000},{n:"Dallas",p:1300000,home:340000},{n:"Austin",p:980000,home:500000},{n:"Fort Worth",p:980000,home:310000}],desc:"No income tax. Energy and tech boom. High property taxes. #50 in personal freedom (Cato)."},
+  "Utah":{abbr:"UT",region:"W",pop:3507118,home:546553,income:95700,ue:3.8,gallons:4.603,salesTax:"4.70%",incomeTax:"4.55% flat",propTax:"0.63%",gdp:272,business:74,costIdx:103.0,freedom:11,fiscal:26,personal:11,regulatory:32,cities:[{n:"Salt Lake City",p:205000,home:530000},{n:"West Valley City",p:140000,home:440000},{n:"Provo",p:118000,home:460000},{n:"St. George",p:100000,home:480000}],desc:"Youngest state in US. Tech (Silicon Slopes). Strong economy. Outdoor recreation."},
+  "Vermont":{abbr:"VT",region:"NE",pop:649507,home:406730,income:73400,ue:2.6,gallons:4.562,salesTax:"6.00%",incomeTax:"3.35-8.75%",propTax:"1.42%",gdp:47,business:30,costIdx:113.6,freedom:34,fiscal:36,personal:6,regulatory:40,cities:[{n:"Burlington",p:45000,home:450000},{n:"South Burlington",p:20000,home:420000},{n:"Rutland",p:15000,home:250000}],desc:"#6 in personal freedom (Cato). Rural. Organic farming. High cost. Small population."},
+  "Virginia":{abbr:"VA",region:"S",pop:8880107,home:416516,income:97500,ue:3.8,gallons:4.250,salesTax:"4.30%",incomeTax:"2-5.75%",propTax:"0.81%",gdp:723,business:67,costIdx:99.1,freedom:30,fiscal:34,personal:15,regulatory:31,cities:[{n:"Virginia Beach",p:457000,home:380000},{n:"Norfolk",p:235000,home:250000},{n:"Chesapeake",p:253000,home:380000},{n:"Richmond",p:230000,home:310000},{n:"Arlington",p:237000,home:720000}],desc:"DC suburbs drive costs. Defense and tech. World's largest data center hub in Loudoun County."},
+  "Washington":{abbr:"WA",region:"W",pop:7921847,home:626603,income:102600,ue:5.1,gallons:4.679,salesTax:"6.50%",incomeTax:"None",propTax:"0.93%",gdp:830,business:77,costIdx:114.8,freedom:29,fiscal:41,personal:14,regulatory:34,cities:[{n:"Seattle",p:755000,home:820000},{n:"Spokane",p:232000,home:380000},{n:"Tacoma",p:224000,home:470000},{n:"Vancouver",p:198000,home:450000},{n:"Bellevue",p:152000,home:1300000}],desc:"No income tax. Amazon, Microsoft, Boeing. Very high home prices. Strong economy."},
+  "West Virginia":{abbr:"WV",region:"S",pop:1774155,home:247625,income:63400,ue:4.5,gallons:4.165,salesTax:"6.00%",incomeTax:"2.22-4.82%",propTax:"0.77%",gdp:96,business:31,costIdx:76.4,freedom:32,fiscal:32,personal:38,regulatory:33,cities:[{n:"Charleston",p:48000,home:190000},{n:"Huntington",p:46000,home:150000},{n:"Morgantown",p:31000,home:240000}],desc:"Lowest cost of living East Coast. Energy and manufacturing. Beautiful Appalachian scenery."},
+  "Wisconsin":{abbr:"WI",region:"MW",pop:5902655,home:311000,income:76100,ue:3.5,gallons:4.150,salesTax:"5.00%",incomeTax:"3.5-7.65%",propTax:"1.53%",gdp:422,business:59,costIdx:86.9,freedom:39,fiscal:37,personal:39,regulatory:39,cities:[{n:"Milwaukee",p:569000,home:190000},{n:"Madison",p:275000,home:380000},{n:"Green Bay",p:107000,home:240000},{n:"Kenosha",p:100000,home:250000}],desc:"Manufacturing and dairy. Affordable homes. Cold winters. Strong university system at UW-Madison."},
+  "Wyoming":{abbr:"WY",region:"W",pop:587618,home:484000,income:83000,ue:3.6,gallons:4.300,salesTax:"4.00%",incomeTax:"None",propTax:"0.53%",gdp:55,business:71,costIdx:94.8,freedom:12,fiscal:2,personal:48,regulatory:30,cities:[{n:"Cheyenne",p:66000,home:370000},{n:"Casper",p:59000,home:310000},{n:"Laramie",p:33000,home:340000}],desc:"No income tax. #2 in fiscal freedom (Cato). Energy and tourism. Yellowstone and Grand Teton."}
+};
+Object.keys(STATES).forEach(n=>{STATES[n].name=n;});
+
+// Ticker
+const tickData = [
+  "US National: Home $436,523",
+  "Gas: $3.15/gal",
+  "Unemployment: 4.1%",
+  "CPI Inflation Y/Y: 2.8%",
+  "Fed Funds Rate: 4.25%",
+  "S&P 500: ~5,300",
+  "CPI Index: 332.4",
+  "GDP Growth: 2.3%"
+];
+const tickEl = document.getElementById('tick');
+const tIn = '<div class="tt-inner">'+tickData.map(t=>'<span>'+t+'</span>').join('')+'<span>'+tickData.map(t=>'<span>'+t+'</span>').join('')+'</span></div>';
+tickEl.innerHTML = tIn;
+
+// ===== MAP =====
+const map = L.map('map',{zoomControl:true,attributionControl:false}).setView([37.8,-96],4);
+L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png',{maxZoom:19}).addTo(map);
+
+let allStates = [];
+let geojsonLayer;
+
+function getColor(d) {
+  return d>700000?'#800026':d>500000?'#BD0026':d>400000?'#E31A1C':d>350000?'#FC4E2A':d>300000?'#FD8D3C':d>250000?'#FEB24C':d>200000?'#FED976':'#FFEDA0';
+}
+function style(feature) {
+  const s=STATES[feature.properties.name];
+  return {fillColor:s?getColor(s.home):'#ccc',weight:1.5,opacity:1,color:'#fff',fillOpacity:0.8};
+}
+function highlight(e){e.target.setStyle({weight:3,color:'#c9a84c',fillOpacity:.9});e.target.bringToFront()}
+function reset(e){geojsonLayer.resetStyle(e.target)}
+function zoomTo(e){showState(e.target.feature.properties.name)}
+
+function onEach(feature,layer){
+  allStates.push({name:feature.properties.name,layer});
+  layer.on({mouseover:highlight,mouseout:reset,click:zoomTo});
+  const nm=feature.properties.name,s=STATES[nm];
+  if(s){
+    const inf = inflationCalc(1000000,1980);
+    layer.bindPopup(`<strong>${nm}</strong><br>
+      🏠 Home: <strong>$${(s.home/1000).toFixed(0)}K</strong><br>
+      💰 Income: <strong>$${(s.income/1000).toFixed(0)}K</strong><br>
+      👔 UE: <strong>${s.ue}%</strong><br>
+      ⛽ Gas: <strong>$${s.gallons.toFixed(3)}</strong><br>
+      🗽 Freedom Rank: <strong>#${s.freedom}</strong><br>
+      📉 $1M (1980) = <strong>$${(inf.current/1e6).toFixed(2)}M</strong> today<br>
+      <small>Click for full detail →</small>`);
+  }
+}
+
+fetch('https://raw.githubusercontent.com/PublicaMundi/MappingAPI/master/data/geojson/us-states.json')
+  .then(r=>r.json()).then(data=>{
+    geojsonLayer = L.geoJson(data,{style,onEachFeature:onEach}).addTo(map);
+    applyF();
+    document.getElementById('ct').textContent = Object.keys(STATES).length+' States';
+  });
+
+// ===== STATE DETAIL SHOW =====
+function showState(nm){
+  const s=STATES[nm];
+  if(!s) return;
+  const box=document.getElementById('detail'),card=document.getElementById('card');
+  box.classList.add('open');
+  window.location.hash = nm;
+  
+  // Inflation calc
+  const i80=inflationCalc(1000000,1980);
+  const i90=inflationCalc(1000000,1990);
+  const i00=inflationCalc(1000000,2000);
+  const i10=inflationCalc(1000000,2010);
+  
+  // Homes per million
+  const homes80=Math.round(1000000/(s.home/i80.ratio));
+  const homes90=Math.round(1000000/(s.home/i90.ratio));
+  const homesNow=Math.round(1000000/s.home);
+  
+  // Freedom label
+  const freeLabel = s.freedom<=10?'💎 Freest':s.freedom<=20?'🟢 Very Free':s.freedom<=30?'🟡 Moderate':s.freedom<=40?'🟠 Below Avg':'🔴 Least Free';
+  
+  let html = `<button class="x" onclick="document.getElementById('detail').classList.remove('open')">✕</button>
+    <h2>${nm} <span style="font-size:.7rem;color:var(--gray);font-weight:400">(${s.abbr})</span></h2>
+    <div class="sub">${s.desc} · Region: ${s.region}</div>
+    
+    <div class="infl-card">
+      <h3>📉 $1,000,000 Then vs. Now (Inflation Adjusted)</h3>
+      <div class="infl-grid">
+        <div><div class="y">1980</div><div class="v2">$${(i80.current/1e6).toFixed(2)}M</div></div>
+        <div><div class="y">1990</div><div class="v2">$${(i90.current/1e6).toFixed(2)}M</div></div>
+        <div><div class="y">2000</div><div class="v2">$${(i00.current/1e6).toFixed(2)}M</div></div>
+        <div><div class="y">2010</div><div class="v2">$${(i10.current/1e6).toFixed(2)}M</div></div>
+      </div>
+      <div style="margin-top:6px;font-size:.75rem;color:rgba(255,255,255,.7)">
+        $1M in 1980 = <strong style="color:var(--gold-light)">$${(i80.current/1e6).toFixed(2)}M</strong> today · Purchasing power loss: <strong style="color:#ff6b6b">${i80.loss.toFixed(0)}%</strong>
+      </div>
+    </div>
+    
+    <div class="sg">
+      <div class="sb"><div class="l">Median Home Price</div><div class="v b">$${(s.home/1000).toFixed(0)}K</div></div>
+      <div class="sb"><div class="l">Median Income</div><div class="v g">$${(s.income/1000).toFixed(0)}K</div></div>
+      <div class="sb"><div class="l">Unemployment</div><div class="v ${s.ue>5?'r':s.ue>3.5?'b':'g'}">${s.ue}%</div></div>
+      <div class="sb"><div class="l">Population</div><div class="v">${(s.pop/1e6).toFixed(2)}M</div></div>
+      <div class="sb"><div class="l">Gas Price</div><div class="v">$${s.gallons.toFixed(3)}</div></div>
+      <div class="sb"><div class="l">GDP (Billions)</div><div class="v">$${s.gdp}B</div></div>
+    </div>
+    
+    <div class="tab">
+      <h3 onclick="this.nextElementSibling.classList.toggle('open')">💵 Taxes <span>▶</span></h3>
+      <div class="tab-c open">
+        <table>
+          <tr><td>State Income Tax</td><td>${s.incomeTax}</td></tr>
+          <tr><td>State Sales Tax</td><td>${s.salesTax}</td></tr>
+          <tr><td>Effective Property Tax</td><td>${s.propTax}</td></tr>
+          <tr><td>Overall Tax Burden</td><td>${s.fiscal<=10?'Very Low':s.fiscal<=20?'Low':s.fiscal<=30?'Moderate':s.fiscal<=40?'High':'Very High'}</td></tr>
+        </table>
+      </div>
+    </div>
+    
+    <div class="tab">
+      <h3 onclick="this.nextElementSibling.classList.toggle('open')">🗽 Freedom Index (Cato Institute) <span>▶</span></h3>
+      <div class="tab-c open">
+        <table>
+          <tr><td>Overall Freedom Rank</td><td>#${s.freedom} of 50 ${freeLabel}</td></tr>
+          <tr><td>Fiscal Freedom Rank</td><td>#${s.fiscal} of 50</td></tr>
+          <tr><td>Regulatory Freedom Rank</td><td>#${s.regulatory} of 50</td></tr>
+          <tr><td>Personal Freedom Rank</td><td>#${s.personal} of 50</td></tr>
+        </table>
+        <p style="font-size:.7rem;color:var(--gray);margin-top:4px">Adam Smith believed free markets and limited government create prosperity. States ranked higher on economic freedom tend to have faster growth, higher incomes, and more opportunity.</p>
+      </div>
+    </div>
+    
+    <div class="tab">
+      <h3 onclick="this.nextElementSibling.classList.toggle('open')">🏙️ Major Cities <span>▶</span></h3>
+      <div class="tab-c">
+        <div class="cities">`;
+  s.cities.forEach(c=>{
+    html += `<span class="c" onclick="showCity('${nm}','${c.n}')">${c.n} $${(c.home/1000).toFixed(0)}K</span>`;
+  });
+  html += `</div><div class="city-menu" id="cm-${s.abbr}"></div></div></div>
+    
+    <div class="tab">
+      <h3 onclick="this.nextElementSibling.classList.toggle('open')">📊 Adam Smith Economic Insight <span>▶</span></h3>
+      <div class="tab-c">
+        <div style="font-size:.78rem;color:var(--gray);margin-top:4px;line-height:1.6">
+          <p><em>"The real price of every thing, what every thing really costs to the man who wants to acquire it, is the toil and trouble of acquiring it."</em> — Adam Smith</p><br>
+          <p>In 1980, $1M in ${nm} could buy <strong style="color:var(--navy)">${homes80.toLocaleString()}</strong> median-priced homes.</p>
+          <p>In 1990, it could buy <strong style="color:var(--navy)">${homes90.toLocaleString()}</strong>.</p>
+          <p>Today, the same $1M buys just <strong style="color:var(--navy)">${homesNow}</strong> median home${homesNow>1?'s':''}.</p><br>
+          <p>🇺🇸 <strong>The American Dream cost:</strong> In 1980, the median home price was $47,200. In 2026, it's $436,523 — a <strong style="color:var(--r)">825% increase</strong> while general inflation was only 300%.</p>
+          <p style="margin-top:6px">🏠 In ${nm}, the typical mortgage payment (6.5% APR, 30yr) on a median home is <strong style="color:var(--navy)">$${(s.home*0.065/12).toFixed(0)}/mo</strong>. At the median income of $${(s.income).toLocaleString()}/yr, that's <strong>${((s.home*0.065/12)/s.income*12*100).toFixed(1)}%</strong> of gross monthly income.</p>
+        </div>
+      </div>
+    </div>`;
+  
+  // Inflation calculator tool
+  html += `<div class="tab">
+    <h3 onclick="this.nextElementSibling.classList.toggle('open')">🧮 Inflation Calculator <span>▶</span></h3>
+    <div class="tab-c">
+      <div style="padding:8px 0">
+        <label style="font-size:.8rem">Enter amount: $</label>
+        <input type="number" id="inflAmt" value="1000000" style="width:100px;padding:4px;border:1px solid var(--lg);border-radius:4px;font-size:.8rem">
+        <label style="font-size:.8rem;margin-left:6px">From year:</label>
+        <select id="inflYear" style="padding:4px;border:1px solid var(--lg);border-radius:4px;font-size:.8rem">`;
+  CPI_YEARS.slice(-60).forEach(y=>{
+    html += `<option value="${y}" ${y=='1980'?'selected':''}>${y}</option>`;
+  });
+  html += `</select>
+        <button onclick="calcInflation('${nm}')" style="padding:5px 12px;background:var(--gold);color:var(--navy);border:none;border-radius:4px;font-weight:600;cursor:pointer;font-size:.8rem;margin-left:6px">Calculate</button>
+        <div id="inflResult" style="margin-top:8px;font-size:.8rem;color:var(--gray)"></div>
+      </div>
+    </div>
+  </div>`;
+  
+  card.innerHTML = html;
+  // Scroll
+  setTimeout(()=>box.scrollIntoView({behavior:'smooth',block:'nearest'}),100);
+  
+  // Zoom
+  const found = allStates.find(s=>s.name===nm);
+  if(found && found.layer) map.fitBounds(found.layer.getBounds(),{padding:[30,30]});
+}
+
+function showCity(stateNm, cityNm){
+  const s = STATES[stateNm];
+  if(!s) return;
+  const c = s.cities.find(x=>x.n===cityNm);
+  if(!c) return;
+  const el = document.getElementById('cm-'+s.abbr);
+  el.classList.add('open');
+  const ratio = c.home/s.home;
+  el.innerHTML = `
+    <strong>${c.n}, ${s.abbr}</strong><br>
+    Population: <strong>${c.p.toLocaleString()}</strong><br>
+    Estimated Median Home: <strong>$${(c.home/1000).toFixed(0)}K</strong><br>
+    vs. State Median: <strong>${ratio>1?'+'+(ratio-1)*100:'-'+(1-ratio)*100}%</strong><br>
+    ${ratio>1?'Above':'Below'} state average<br>
+    City Income Estimate: <strong>$${(s.income*ratio).toFixed(0)}</strong>/yr<br>
+    <small>Data: Zillow & Census ACS estimates</small>`;
+}
+
+function calcInflation(nm){
+  const amt = parseFloat(document.getElementById('inflAmt').value) || 1000000;
+  const yr = parseInt(document.getElementById('inflYear').value);
+  const res = inflationCalc(amt, yr);
+  const s = STATES[nm];
+  document.getElementById('inflResult').innerHTML = `
+    <strong>$${amt.toLocaleString()}</strong> in ${yr} = <strong>$${res.current.toLocaleString(undefined,{maximumFractionDigits:0})}</strong> in 2026<br>
+    (${res.multiple.toFixed(1)}x multiplier)<br>
+    Purchasing power lost: <strong style="color:var(--r)">${res.loss.toFixed(1)}%</strong><br>
+    ${s?`That 1980 $1M would buy <strong>${Math.round(1000000/(s.home))}</strong> homes in ${nm} in 1980, vs <strong>${Math.round(res.current/s.home)}</strong> today`:''}`;
+}
+
+// ===== SEARCH =====
+function doSearch(val){
+  const term = val.trim().toLowerCase();
+  const box = document.getElementById('resBox');
+  if(!term){box.classList.remove('open');return;}
+  const matches = Object.keys(STATES).filter(n=>{
+    const s=STATES[n];
+    return n.toLowerCase().includes(term)||s.abbr.toLowerCase().includes(term)||s.cities.some(c=>c.n.toLowerCase().includes(term));
+  });
+  if(!matches.length){box.classList.remove('open');return;}
+  box.classList.add('open');
+  box.innerHTML = matches.map(n=>{
+    const s=STATES[n];
+    const cityMatch = s.cities.find(c=>c.n.toLowerCase().includes(term));
+    return `<div class="r-item" onclick="showState('${n}');document.getElementById('si').value='';box.classList.remove('open')">
+      <span><strong>${n}</strong> (${s.abbr})${cityMatch?' · '+cityMatch.n:''}</span>
+      <span>$${(s.home/1000).toFixed(0)}K | ${s.ue}% UE</span>
+    </div>`;
+  }).join('');
+}
+
+// ===== FILTERS =====
+function applyF(){
+  const reg=document.getElementById('rf').value;
+  const sort=document.getElementById('sf').value;
+  const cat=document.getElementById('cf').value;
+  let list = Object.keys(STATES).filter(n=>{
+    const s=STATES[n];
+    if(reg!=='all'&&s.region!==reg)return false;
+    if(cat==='low'&&s.home>300000)return false;
+    if(cat==='high'&&s.income<80000)return false;
+    if(cat==='notax'&&s.incomeTax!=='None')return false;
+    if(cat==='biz'&&s.business<60)return false;
+    if(cat==='free'&&s.freedom>15)return false;
+    return true;
+  });
+  if(sort==='name')list.sort();
+  else if(sort==='hp')list.sort((a,b)=>STATES[b].home-STATES[a].home);
+  else if(sort==='hp_a')list.sort((a,b)=>STATES[a].home-STATES[b].home);
+  else if(sort==='inc')list.sort((a,b)=>STATES[b].income-STATES[a].income);
+  else if(sort==='ue')list.sort((a,b)=>STATES[a].ue-STATES[b].ue);
+  document.getElementById('ct').textContent = list.length+' States';
+  allStates.forEach(s=>{if(geojsonLayer)geojsonLayer.resetStyle(s.layer)});
+  list.forEach(n=>{
+    const found=allStates.find(s=>s.name===n);
+    if(found&&found.layer)found.layer.setStyle({fillOpacity:.9,weight:1.5});
+  });
+}
+
+// Close detail on map click
+map.on('click',()=>document.getElementById('detail').classList.remove('open'));
+
+// Hash routing
+window.addEventListener('hashchange',()=>{
+  const h=decodeURIComponent(window.location.hash.slice(1));
+  if(h&&STATES[h])showState(h);
+});
+</script>
+</body>
+</html>
